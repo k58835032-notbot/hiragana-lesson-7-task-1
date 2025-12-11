@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hiragana ↔ Romaji Quiz</title>
+
+<style>
+  body {
+    font-family: "Hiragino Kaku Gothic Pro", "Meiryo", sans-serif;
+    background-color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px;
+    color: #333;
+    text-align: center;
+  }
+
+  h1 {
+    color: #b23b3b;
+    font-size: 2em;
+    margin-bottom: 20px;
+  }
+
+  #quiz-container {
+    background-color: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    padding: 30px;
+    width: 90%;
+    max-width: 500px;
+  }
+
+  .question {
+    font-size: 3em;
+    margin-bottom: 25px;
+  }
+
+  .option {
+    display: block;
+    background-color: #ffeaea;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1.3em;
+    width: 100%;
+    max-width: 300px;
+    margin: 10px auto;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .option:hover {
+    background-color: #f7b6b6;
+  }
+
+  #message {
+    margin-top: 20px;
+    font-weight: bold;
+    font-size: 1.2em;
+  }
+
+  #next {
+    display: none;
+    margin-top: 25px;
+    background-color: #b23b3b;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 1.1em;
+    cursor: pointer;
+  }
+
+  #next:hover {
+    background-color: #a03030;
+  }
+
+  /* ========== GIF & ANIMATIONS ========== */
+
+  #gif-result {
+    margin-top: 20px;
+    width: 250px;
+    display: none;
+  }
+
+  /* bounce animation */
+  .gif-bounce {
+    animation: bounce 1s ease infinite;
+  }
+  @keyframes bounce {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* fade */
+  .gif-fade {
+    animation: fadein 1.3s ease forwards;
+  }
+  @keyframes fadein {
+    0% { opacity: 0; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* pulse */
+  .gif-pulse {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+</style>
+</head>
+
+<body>
+
+<h1>Hiragana ↔ Romaji Quiz</h1>
+
+<div id="quiz-container">
+  <div id="question-number"></div>
+  <div class="question" id="question"></div>
+  <div id="options"></div>
+  <div id="message"></div>
+  <button id="next">Next</button>
+
+  <!-- GIF ADDED HERE -->
+  <img id="gif-result">
+</div>
+
+<script>
+/* ------------------ Quiz Data ------------------ */
+
+let score = 0;
+
+const gifSad = "https://raw.githubusercontent.com/k58835032-notbot/hiragana-lesson-3-reading/main/sad%20(1).gif";
+const gifMiddle = "https://raw.githubusercontent.com/k58835032-notbot/hiragana-lesson-3-reading/9dfe4e3c0835a43c673a94f82005d873295632c4/peach-goma.gif";
+const gifHappy = "https://raw.githubusercontent.com/k58835032-notbot/hiragana-lesson-3-reading/aa252ee2e91e02c223f7e9151aa64f9abe7700e4/peach-goma-peach-and-goma.gif";
+
+const baseQuestions = [
+  // あ-row
+  {h: "あ", r: "a"}, {h: "い", r: "i"}, {h: "う", r: "u"}, {h: "え", r: "e"}, {h: "お", r: "o"},
+
+  // か-row
+  {h: "か", r: "ka"}, {h: "き", r: "ki"}, {h: "く", r: "ku"}, {h: "け", r: "ke"}, {h: "こ", r: "ko"},
+
+  // が-row
+  {h: "が", r: "ga"}, {h: "ぎ", r: "gi"}, {h: "ぐ", r: "gu"}, {h: "げ", r: "ge"}, {h: "ご", r: "go"},
+
+  // さ-row
+  {h: "さ", r: "sa"}, {h: "し", r: "shi"}, {h: "す", r: "su"}, {h: "せ", r: "se"}, {h: "そ", r: "so"},
+
+  // ざ-row
+  {h: "ざ", r: "za"}, {h: "じ", r: "ji"}, {h: "ず", r: "zu"}, {h: "ぜ", r: "ze"}, {h: "ぞ", r: "zo"},
+
+  // た-row
+  {h: "た", r: "ta"}, {h: "ち", r: "chi"}, {h: "つ", r: "tsu"}, {h: "て", r: "te"}, {h: "と", r: "to"},
+
+  // だ-row
+  {h: "だ", r: "da"}, {h: "ぢ", r: "ji"}, {h: "づ", r: "zu"}, {h: "で", r: "de"}, {h: "ど", r: "do"},
+
+  // な-row
+  {h: "な", r: "na"}, {h: "に", r: "ni"}, {h: "ぬ", r: "nu"}, {h: "ね", r: "ne"}, {h: "の", r: "no"},
+
+  // は-row
+  {h: "は", r: "ha"}, {h: "ひ", r: "hi"}, {h: "ふ", r: "fu"}, {h: "へ", r: "he"}, {h: "ほ", r: "ho"},
+
+  // ん
+  {h: "ん", r: "n"}
+];
+
+/* Generate Questions */
+const haRow = baseQuestions.filter(q => ["は","ひ","ふ","へ","ほ"].includes(q.h));
+const otherRows = baseQuestions.filter(q => !["は","ひ","ふ","へ","ほ"].includes(q.h));
+
+function pickRandom(arr, n) {
+  return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+let questionPool = [
+  ...haRow,
+  ...pickRandom(otherRows, 25 - haRow.length)
+];
+
+questionPool = questionPool.map(q => ({
+  ...q,
+  direction: Math.random() < 0.5 ? "toRomaji" : "toHiragana"
+}));
+
+questionPool.sort(() => Math.random() - 0.5);
+
+let current = 0;
+
+/* DOM */
+const questionEl = document.getElementById("question");
+const optionsEl = document.getElementById("options");
+const messageEl = document.getElementById("message");
+const nextBtn = document.getElementById("next");
+const qNumEl = document.getElementById("question-number");
+const gifEl = document.getElementById("gif-result");
+
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+/* ------------------ Render Question ------------------ */
+
+function showQuestion() {
+  messageEl.textContent = "";
+  gifEl.style.display = "none";
+  gifEl.className = "";
+  nextBtn.style.display = "none";
+  optionsEl.innerHTML = "";
+
+  const q = questionPool[current];
+  qNumEl.textContent = `Question ${current + 1} / ${questionPool.length}`;
+
+  let display, correct, allOpts;
+
+  if (q.direction === "toRomaji") {
+    display = q.h;
+    correct = q.r;
+    allOpts = baseQuestions.map(x => x.r);
+  } else {
+    display = q.r;
+    correct = q.h;
+    allOpts = baseQuestions.map(x => x.h);
+  }
+
+  questionEl.textContent = display;
+
+  const wrong = shuffle(allOpts.filter(x => x !== correct)).slice(0, 3);
+  const options = shuffle([correct, ...wrong]);
+
+  options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.textContent = opt;
+    btn.classList.add("option");
+    btn.onclick = () => checkAnswer(opt, correct);
+    optionsEl.appendChild(btn);
+  });
+}
+
+/* ------------------ Answer Check ------------------ */
+
+function checkAnswer(choice, correct) {
+  if (choice === correct) {
+    score++;
+    messageEl.textContent = "Correct!";
+    messageEl.style.color = "green";
+  } else {
+    messageEl.textContent = `Wrong! Correct answer: ${correct}`;
+    messageEl.style.color = "red";
+  }
+  nextBtn.style.display = "block";
+}
+
+/* ------------------ Next Button ------------------ */
+
+nextBtn.onclick = () => {
+  current++;
+  if (current < questionPool.length) showQuestion();
+  else showResults();
+};
+
+/* ------------------ Show Results + GIF ------------------ */
+
+function showResults() {
+  questionEl.textContent = "Done!";
+  optionsEl.innerHTML = "";
+  qNumEl.textContent = "";
+  nextBtn.style.display = "none";
+
+  messageEl.textContent = `Quiz complete! Score: ${score} / ${questionPool.length}`;
+
+  gifEl.style.display = "block";
+
+  /* choose GIF */
+  if (score < 15) {
+    gifEl.src = gifSad;
+    gifEl.classList.add("gif-fade");
+  } else if (score <= 44) {
+    gifEl.src = gifMiddle;
+    gifEl.classList.add("gif-pulse");
+  } else {
+    gifEl.src = gifHappy;
+    gifEl.classList.add("gif-bounce");
+  }
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
